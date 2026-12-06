@@ -201,17 +201,26 @@ Le rapport SARIF est ensuite sauvegardé comme artifact :
 
 ### 5.2 Test avec un faux secret
 
-Un faux token GitHub a été ajouté dans une branche jetable, puis une Pull Request a été ouverte vers `main`. Le pipeline a échoué à l'étape Gitleaks. La branche a ensuite été supprimée pour ne pas polluer l'historique de `main`.
+Un faux token GitHub a été ajouté dans une branche jetable `demo/gitleaks-fake-secret`, dans le fichier `docs/DEMO_SECRET.md`, puis une Pull Request (#1) a été ouverte vers `main`. Le workflow `pull_request` a échoué à l'étape Gitleaks ; toutes les étapes suivantes ont été ignorées. La PR a été fermée et la branche supprimée pour ne pas polluer l'historique de `main`.
+
+Le rapport Gitleaks a détecté :
+
+- règle : `github-pat` ;
+- fichier : `docs/DEMO_SECRET.md`, ligne 5 ;
+- commit : `71d0b67` ;
+- message : `github-pat has detected secret for file docs/DEMO_SECRET.md at commit 71d0b67...`.
+
+[Voir le run en échec](https://github.com/yayavolcanisme-source/taskflow-devsecops/actions/runs/47706699318)
+
+![Gitleaks bloque la PR](captures/gitleaks-failure.jpeg)
 
 Faux secret utilisé (valeur volontairement masquée dans ce rapport) :
 
-```java
-private static final String GITHUB_TOKEN = "ghp_***REDACTED***";
+```text
+Faux token : ghp_***REDACTED***
 ```
 
 > Remarque : le token complet n'est pas reproduit ici pour ne pas être détecté à nouveau par Gitleaks. Le premier run du pipeline a justement échoué parce que ce rapport contenait le faux token ; l'historique Git a ensuite été nettoyé. C'est une démonstration concrète du fonctionnement de l'outil.
-
-> 📸 Captures à insérer : pipeline en échec, message d'erreur Gitleaks, Pull Request fermée.
 
 ### 5.3 Questions
 
@@ -221,7 +230,7 @@ Gitleaks est un outil SAST spécialisé dans la détection de secrets codés en 
 
 **Pourquoi le pipeline a-t-il échoué ?**
 
-Le faux token (format `ghp_` suivi de 36 caractères) correspond au pattern d'un Personal Access Token GitHub. Gitleaks l'a détecté et a retourné un code de sortie non nul, ce qui a fait échouer le job.
+Le faux token (format `ghp_` suivi de 36 caractères) correspond au pattern d'un Personal Access Token GitHub. Gitleaks l'a détecté et a retourné un code de sortie non nul, ce qui a fait échouer le job `Run Gitleaks scan`. Les étapes suivantes (tests, Sonar, Docker, Trivy, push) ont alors été ignorées.
 
 **Quels types de problèmes Gitleaks empêche-t-il ?**
 
@@ -233,7 +242,7 @@ Le faux token (format `ghp_` suivi de 36 caractères) correspond au pattern d'un
 
 **Que montre le rapport ?**
 
-Le rapport SARIF indique le fichier, la ligne, la règle déclenchée, la sévérité et des informations sur le commit. Il permet de localiser rapidement le secret et de documenter l'incident.
+Le rapport SARIF indique le fichier, la ligne, la règle déclenchée, la sévérité et des informations sur le commit. Dans la démo, il pointe `docs/DEMO_SECRET.md` ligne 5, règle `github-pat`, commit `71d0b67`. Il permet de localiser rapidement le secret et de documenter l'incident.
 
 **Pourquoi est-il important d'analyser ce rapport ?**
 
@@ -517,6 +526,12 @@ Le projet TaskFlow met en place une chaîne DevSecOps complète autour d'une app
 - analyse qualité avec SonarCloud ;
 - supervision avec Prometheus et Grafana.
 
+La chaîne a été validée par trois incidents contrôlés :
+
+- **Gitleaks** a bloqué une Pull Request contenant un faux token GitHub ;
+- **Trivy** a bloqué une image contenant 22 vulnérabilités CRITICAL/HIGH avant remédiation ;
+- **SonarCloud** a détecté 5 vulnérabilités dans le workflow GitHub Actions, ensuite corrigées (actions épinglées par SHA, secrets passés par `env`).
+
 Les principaux enseignements :
 
 - la sécurité doit être intégrée dès le début du pipeline ;
@@ -531,7 +546,8 @@ Les principaux enseignements :
 - déployer sur Kubernetes ;
 - ajouter des tests de charge ;
 - utiliser des images Docker distroless ;
-- ajouter un SBOM et la signature d'images (Cosign).
+- ajouter un SBOM et la signature d'images (Cosign) ;
+- migrer vers Spring Boot 4 / Spring Framework 7 pour supprimer les exceptions `.trivyignore`.
 
 ---
 
@@ -573,14 +589,14 @@ docker compose -f monitoring/docker-compose.yml down
 - [ ] Build Docker
 - [ ] Conteneur Docker en cours d'exécution
 - [ ] Image visible sur Docker Hub
-- [ ] Pipeline GitHub Actions réussi
+- [x] Pipeline GitHub Actions réussi — `docs/captures/pipeline-green.jpeg`
 - [ ] Artifact `gitleaks-report`
-- [ ] Pipeline en échec avec le faux secret
+- [x] Pipeline en échec avec le faux secret — `docs/captures/gitleaks-failure.jpeg`
 - [ ] Message d'erreur Gitleaks
 - [ ] Artifact `trivy-report`
 - [ ] Tableau de bord SonarCloud
 - [ ] Quality Gate SonarCloud
 - [ ] `/actuator` et `/actuator/prometheus`
-- [ ] Cible Prometheus `UP`
-- [ ] Dashboard Grafana 11378
+- [x] Cible Prometheus `UP` — `docs/captures/prometheus-targets.jpeg`
+- [x] Dashboard Grafana 11378 — `docs/captures/grafana-dashboard.jpeg`
 - [ ] `docker pull` réussi
