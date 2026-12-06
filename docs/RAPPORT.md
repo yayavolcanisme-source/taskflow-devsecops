@@ -153,7 +153,7 @@ Détails de l'image finale (publiée par la CI) :
 
 - Nom : `ibrahima01/taskflow:latest`
 - Taille : 99,6 Mo compressée
-- Digest : `sha256:857d682568414e21728954ededd4e5052be6011f31edfa9be97cdb905a4d9ebc`
+- Digest : `sha256:c0b8071425e4270af1d4d83bbf9ebbd5d590fd39d5ffc991ed543d899acfbf0c`
 
 > 📸 Captures à insérer : build Docker, conteneur en cours d'exécution, image visible sur Docker Hub.
 
@@ -343,8 +343,8 @@ docker pull ibrahima01/taskflow:latest
 L'image finale a été publiée par la CI :
 
 - Taille : 99,6 Mo compressée
-- Digest : `sha256:857d682568414e21728954ededd4e5052be6011f31edfa9be97cdb905a4d9ebc`
-- Dernière mise à jour : 6 décembre 2026, 21:50 UTC
+- Digest : `sha256:c0b8071425e4270af1d4d83bbf9ebbd5d590fd39d5ffc991ed543d899acfbf0c`
+- Dernière mise à jour : 6 décembre 2026, 21:59 UTC (digest au moment de la rédaction)
 
 > 📸 Captures à insérer : étape Docker push, image sur Docker Hub, `docker pull` local.
 
