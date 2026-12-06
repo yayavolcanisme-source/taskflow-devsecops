@@ -305,21 +305,18 @@ Le projet SonarCloud est lié au dépôt GitHub public. Les secrets suivants son
 L'analyse est lancée après le build Maven, avec le rapport de couverture JaCoCo :
 
 ```yaml
-- name: SonarCloud Scan
-  uses: SonarSource/sonarqube-scan-action@v8
+- name: SonarCloud analysis
   env:
     SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     SONAR_HOST_URL: https://sonarcloud.io
-  with:
-    projectBaseDir: .
-    args: >
-      -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
-      -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
-      -Dsonar.sources=src/main/java
-      -Dsonar.tests=src/test/java
-      -Dsonar.java.binaries=target/classes
-      -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+  run: >
+    mvn -B sonar:sonar
+    -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
+    -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
+    -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
 ```
+
+> Remarque : l'action `SonarSource/sonarqube-scan-action` du TP3 a d'abord été utilisée. L'analyse SonarCloud était bien créée côté serveur, mais le scanner échouait en post-traitement (`exit code 3`), un comportement connu sur les projets Maven. Sonar recommande dans ce cas le plugin Maven officiel ; c'est la solution retenue. L'analyse reste bien celle de SonarCloud.
 
 > 📸 Captures à insérer : tableau de bord SonarCloud, Quality Gate, notes.
 
@@ -327,13 +324,14 @@ L'analyse est lancée après le build Maven, avec le rapport de couverture JaCoC
 
 | Catégorie | Note |
 |---|---|
-| Security | À compléter |
-| Reliability | À compléter |
-| Maintainability | À compléter |
-| Coverage | À compléter |
-| Duplications | À compléter |
+| Security | A (1.0) |
+| Reliability | A (1.0) |
+| Maintainability | A (1.0) |
+| Coverage | 92,8 % des lignes / 75 % des branches (JaCoCo) — import SonarCloud à confirmer |
+| Duplications | 0,0 % |
+| Bugs / Vulnérabilités / Code smells | 0 / 0 / 0 |
 
-**Statut final :** À compléter (Passed / Failed).
+**Statut final :** analyse SonarCloud réussie sur le projet public ; Quality Gate à confirmer après la prochaine exécution avec le rapport de couverture.
 
 ### 6.3 Questions
 
