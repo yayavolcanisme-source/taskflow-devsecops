@@ -11,3 +11,7 @@
 # Voir docs/RAPPORT.md, section 5.4 (Trivy).
 CVE-2026-47884
 CVE-2026-47890
+
+# CVE-2026-59281 : MEDIUM, spring-web 6.2.19, corrige uniquement en 7.0.9
+# (meme contrainte Spring Boot 4 que les deux CVE CRITICAL ci-dessus).
+CVE-2026-59281

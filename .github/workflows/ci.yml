@@ -105,6 +105,7 @@ jobs:
           vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
           trivyignores: '.trivyignore'
+          limit-severities-for-sarif: true
 
       # 10. Sauvegarder le rapport Trivy
       - name: Upload Trivy report

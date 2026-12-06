@@ -274,10 +274,13 @@ Configuration utilisée :
 | `ignore-unfixed: true` | Ignore les CVE sans correctif disponible |
 | `vuln-type: os,library` | Analyse l'OS et les bibliothèques applicatives |
 | `severity: CRITICAL,HIGH` | Priorise les vulnérabilités critiques et hautes |
+| `limit-severities-for-sarif: true` | Aligne le rapport SARIF sur les sévérités filtrées (sinon SARIF inclut tout) |
 
 ### 5.4.1 Résultats et remédiation
 
 Le premier scan a détecté **22 vulnérabilités** : **7 CRITICAL** et **15 HIGH**.
+
+> Le format SARIF inclut par défaut **toutes** les sévérités, même avec `severity: CRITICAL,HIGH`. Un second passage a donc révélé 2 MEDIUM : `CVE-2026-49844` (log4j-api 2.24.3, corrigée en 2.26.1) et `CVE-2026-59281` (spring-web 6.2.19, même contrainte Spring Boot 4, documentée dans `.trivyignore`). `limit-severities-for-sarif: true` aligne désormais le rapport SARIF sur le gate.
 
 | Catégorie | Nombre | Remédiation |
 |---|---|---|
@@ -288,14 +291,15 @@ Le premier scan a détecté **22 vulnérabilités** : **7 CRITICAL** et **15 HIG
 
 Le premier run du pipeline a donc **échoué à l'étape Trivy** (`exit-code: 1`) : le gate de sécurité a joué son rôle.
 
-Les 20 vulnérabilités corrigeables ont été corrigées. Les 2 CVE Spring restantes sont des risques acceptés :
+Les 21 vulnérabilités corrigeables (dont log4j-api en MEDIUM) ont été corrigées. Les CVE Spring restantes sont des risques acceptés :
 
 | CVE | Sévérité | Raison |
 |---|---|---|
 | CVE-2026-47884 | CRITICAL | RCE via `XsltView` ; TaskFlow n'expose que des endpoints REST JSON, sans XSLT |
 | CVE-2026-47890 | CRITICAL | Corruption de flux SSE avec view fragments ; TaskFlow n'utilise pas SSE |
+| CVE-2026-59281 | MEDIUM | spring-web 6.2.19 ; même contrainte de montée de version |
 
-Ces deux CVE ne sont corrigées que dans **Spring Framework 7.0.9**, qui nécessite **Spring Boot 4.x**. Une montée de version majeure est planifiée dans les améliorations possibles. Elles sont donc documentées dans `.trivyignore`, avec justification, plutôt qu'ignorées silencieusement.
+Ces CVE ne sont corrigées que dans **Spring Framework 7.0.9**, qui nécessite **Spring Boot 4.x**. Une montée de version majeure est planifiée dans les améliorations possibles. Elles sont donc documentées dans `.trivyignore`, avec justification, plutôt qu'ignorées silencieusement.
 
 Après reconstruction, le scan local de la nouvelle image donne **0 vulnérabilité** (hors les 2 CVE explicitement supprimées) :
 
