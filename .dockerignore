@@ -1,0 +1,9 @@
+target/
+.git/
+.github/
+monitoring/
+docs/
+*.md
+.idea/
+.vscode/
+.scannerwork/

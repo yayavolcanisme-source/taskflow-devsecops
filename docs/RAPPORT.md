@@ -1,0 +1,523 @@
+# Rapport de projet DevSecOps — TaskFlow
+
+**Auteur :** Ibrahima  
+**Projet :** TaskFlow — mini API de gestion de tâches  
+**Dépôt :** https://github.com/yayavolcanisme-source/taskflow-devsecops  
+**Image Docker :** https://hub.docker.com/r/ibrahima01/taskflow  
+**Date :** 6 décembre 2026
+
+---
+
+## 1. Présentation du projet
+
+TaskFlow est une application Spring Boot minimaliste qui expose une API REST de gestion de tâches en mémoire. Le projet a été réalisé dans la continuité des TP1 à TP4 de DevSecOps :
+
+- versionnement Git et publication sur GitHub ;
+- build Maven et tests automatisés ;
+- image Docker multi-stage ;
+- pipeline CI/CD GitHub Actions ;
+- détection de secrets avec Gitleaks ;
+- analyse de vulnérabilités de l'image avec Trivy ;
+- analyse qualité et sécurité avec SonarCloud ;
+- supervision avec Actuator, Prometheus et Grafana.
+
+L'objectif n'est pas de développer une application complexe, mais de mettre en place une **chaîne DevSecOps complète et reproductible** autour d'une application simple.
+
+---
+
+## 2. Objectifs
+
+- Mettre en pratique le cycle de vie DevSecOps : développement, build, test, conteneurisation, publication, supervision.
+- Intégrer la sécurité le plus tôt possible dans le pipeline (*shift-left*).
+- Automatiser les contrôles de sécurité et de qualité.
+- Produire des preuves d'exécution (artifacts, rapports, captures).
+- Documenter la démarche et les résultats.
+
+---
+
+## 3. Architecture
+
+```text
+Développeur
+    │
+    ▼
+VS Code / Git local
+    │  git push
+    ▼
+GitHub (dépôt public)
+    │
+    ▼
+GitHub Actions
+    ├── Gitleaks (secrets)
+    ├── Maven build + tests
+    ├── SonarCloud (qualité)
+    ├── Docker build
+    ├── Test du conteneur
+    ├── Trivy (CVE image)
+    └── Docker Hub (push si main)
+            │
+            ▼
+    Docker Hub : ibrahima01/taskflow
+            │
+            ▼
+    Exécution locale / serveur
+            │
+            ▼
+    Prometheus → Grafana
+```
+
+### Choix techniques
+
+| Choix | Justification |
+|---|---|
+| Spring Boot 3.5.16 | Stack vue en TP, compatible Java 21, Actuator/Micrometer intégrés |
+| Java 21 | Version LTS installée sur la machine et utilisée dans la CI |
+| Stockage en mémoire | Simplicité volontaire, pas de base de données à maintenir |
+| Docker multi-stage | Image finale plus légère, build reproductible |
+| Utilisateur non-root | Bonne pratique de sécurité des conteneurs |
+| Alpine JRE | Surface d'attaque réduite par rapport à une image JDK complète |
+| Tests MockMvc | Vérification rapide des endpoints sans serveur externe |
+| JaCoCo | Couverture exploitable par SonarCloud |
+
+---
+
+## 4. TP1 — Socle Git, Maven, Docker et CI de base
+
+### 4.1 Initialisation Git et dépôt GitHub
+
+Commandes utilisées :
+
+```bash
+git init
+git add .
+git commit -m "feat: initial TaskFlow application"
+git branch -M main
+git remote add origin https://github.com/yayavolcanisme-source/taskflow-devsecops.git
+git push -u origin main
+```
+
+Le dépôt GitHub est public, ce qui permet d'utiliser gratuitement SonarCloud.
+
+### 4.2 Application Spring Boot
+
+L'application expose :
+
+- `GET /` : informations générales ;
+- `GET /tasks` : liste des tâches ;
+- `POST /tasks` : création d'une tâche ;
+- `PATCH /tasks/{id}/done` : marquage comme terminée ;
+- les endpoints Actuator.
+
+### 4.3 Build Maven
+
+```bash
+mvn clean verify
+```
+
+Résultat attendu : `BUILD SUCCESS`, exécution des tests et génération du JAR dans `target/`.
+
+> 📸 Capture à insérer : terminal avec `BUILD SUCCESS`.
+
+### 4.4 Exécution locale
+
+```bash
+java -jar target/taskflow-0.0.1-SNAPSHOT.jar
+```
+
+Puis ouvrir http://localhost:8080.
+
+> 📸 Capture à insérer : navigateur sur `http://localhost:8080` et réponse JSON de TaskFlow.
+
+### 4.5 Docker
+
+Construction :
+
+```bash
+docker build -t ibrahima01/taskflow:latest .
+```
+
+Exécution :
+
+```bash
+docker run -p 8080:8080 ibrahima01/taskflow:latest
+```
+
+Publication :
+
+```bash
+docker login
+docker push ibrahima01/taskflow:latest
+```
+
+> 📸 Captures à insérer : build Docker, conteneur en cours d'exécution, image visible sur Docker Hub.
+
+### 4.6 Pipeline de base
+
+Le workflow `.github/workflows/ci.yml` est déclenché sur `push` et `pull_request` vers `main`.
+
+> 📸 Capture à insérer : pipeline GitHub Actions réussi.
+
+---
+
+## 5. TP2 — Pipeline CI/CD sécurisé avec Gitleaks et Trivy
+
+### 5.1 Gitleaks
+
+Gitleaks analyse le code et l'historique Git à la recherche de secrets : tokens GitHub, clés API, mots de passe, identifiants cloud, etc.
+
+Configuration utilisée :
+
+```yaml
+- name: Run Gitleaks scan
+  uses: gitleaks/gitleaks-action@v3
+  env:
+    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    GITLEAKS_ENABLE_COMMENTS: 'false'
+    GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'
+```
+
+Le rapport SARIF est ensuite sauvegardé comme artifact :
+
+```yaml
+- name: Upload Gitleaks report
+  if: always()
+  uses: actions/upload-artifact@v7
+  with:
+    name: gitleaks-report
+    path: results.sarif
+```
+
+> 📸 Captures à insérer : artifact `gitleaks-report` et contenu du rapport.
+
+### 5.2 Test avec un faux secret
+
+Un faux token GitHub a été ajouté dans une branche jetable, puis une Pull Request a été ouverte vers `main`. Le pipeline a échoué à l'étape Gitleaks. La branche a ensuite été supprimée pour ne pas polluer l'historique de `main`.
+
+Faux secret utilisé (valeur volontairement masquée dans ce rapport) :
+
+```java
+private static final String GITHUB_TOKEN = "ghp_***REDACTED***";
+```
+
+> Remarque : le token complet n'est pas reproduit ici pour ne pas être détecté à nouveau par Gitleaks. Le premier run du pipeline a justement échoué parce que ce rapport contenait le faux token ; l'historique Git a ensuite été nettoyé. C'est une démonstration concrète du fonctionnement de l'outil.
+
+> 📸 Captures à insérer : pipeline en échec, message d'erreur Gitleaks, Pull Request fermée.
+
+### 5.3 Questions
+
+**Que fait Gitleaks ?**
+
+Gitleaks est un outil SAST spécialisé dans la détection de secrets codés en dur. Il parcourt le code et l'historique Git, applique des règles (patterns de tokens, clés, mots de passe) et signale les correspondances.
+
+**Pourquoi le pipeline a-t-il échoué ?**
+
+Le faux token (format `ghp_` suivi de 36 caractères) correspond au pattern d'un Personal Access Token GitHub. Gitleaks l'a détecté et a retourné un code de sortie non nul, ce qui a fait échouer le job.
+
+**Quels types de problèmes Gitleaks empêche-t-il ?**
+
+- fuite de tokens GitHub, GitLab, Docker Hub ;
+- fuite de clés cloud (AWS, Azure, GCP) ;
+- fuite de mots de passe et chaînes de connexion ;
+- accès non autorisé à des dépôts, registries ou services ;
+- compromission de comptes et coûts imprévus.
+
+**Que montre le rapport ?**
+
+Le rapport SARIF indique le fichier, la ligne, la règle déclenchée, la sévérité et des informations sur le commit. Il permet de localiser rapidement le secret et de documenter l'incident.
+
+**Pourquoi est-il important d'analyser ce rapport ?**
+
+Il fournit une preuve exploitable pour l'audit et permet de vérifier que le secret a bien été retiré. Il aide aussi à identifier les mauvaises pratiques et à prioriser la remédiation.
+
+**Que faire si un secret est détecté ?**
+
+1. Révoquer immédiatement le secret concerné.
+2. Le remplacer par un secret GitHub / variable d'environnement.
+3. Retirer le secret du code.
+4. Si nécessaire, réécrire l'historique Git pour supprimer la fuite.
+5. Relancer le pipeline et vérifier que Gitleaks passe.
+6. Documenter l'incident.
+
+### 5.4 Trivy
+
+Trivy analyse l'image Docker à la recherche de vulnérabilités connues (CVE) dans les paquets OS et les bibliothèques.
+
+Configuration utilisée :
+
+```yaml
+- name: Scan Docker image with Trivy
+  uses: aquasecurity/trivy-action@v0.36.0
+  with:
+    image-ref: ${{ env.DOCKER_IMAGE_NAME }}
+    format: 'sarif'
+    output: 'trivy-results.sarif'
+    exit-code: '1'
+    ignore-unfixed: true
+    vuln-type: 'os,library'
+    severity: 'CRITICAL,HIGH'
+```
+
+**Explication des paramètres :**
+
+| Paramètre | Rôle |
+|---|---|
+| `image-ref` | Image Docker à analyser |
+| `format: sarif` | Rapport lisible par GitHub et les outils d'audit |
+| `output` | Fichier de sortie |
+| `exit-code: 1` | Le pipeline échoue si des vulnérabilités sont trouvées |
+| `ignore-unfixed: true` | Ignore les CVE sans correctif disponible |
+| `vuln-type: os,library` | Analyse l'OS et les bibliothèques applicatives |
+| `severity: CRITICAL,HIGH` | Priorise les vulnérabilités critiques et hautes |
+
+> 📸 Captures à insérer : scan Trivy, résumé des vulnérabilités, artifact `trivy-report`.
+
+### 5.5 Test de l'image avant publication
+
+Le pipeline démarre le conteneur et vérifie :
+
+- `GET /actuator/health` ;
+- `GET /`.
+
+Cela permet de détecter une image cassée avant de la publier sur Docker Hub.
+
+### 5.6 Publication sur Docker Hub
+
+L'image est publiée uniquement sur un push vers `main`, après réussite des contrôles de sécurité.
+
+```bash
+docker pull ibrahima01/taskflow:latest
+```
+
+> 📸 Captures à insérer : étape Docker push, image sur Docker Hub, `docker pull` local.
+
+---
+
+## 6. TP3 — Analyse qualité avec SonarCloud
+
+### 6.1 Configuration
+
+Le projet SonarCloud est lié au dépôt GitHub public. Les secrets suivants sont configurés dans GitHub :
+
+- `SONAR_TOKEN` ;
+- `SONAR_ORGANIZATION` ;
+- `SONAR_PROJECT_KEY`.
+
+L'analyse est lancée après le build Maven, avec le rapport de couverture JaCoCo :
+
+```yaml
+- name: SonarCloud Scan
+  uses: SonarSource/sonarqube-scan-action@v8
+  env:
+    SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    SONAR_HOST_URL: https://sonarcloud.io
+  with:
+    projectBaseDir: .
+    args: >
+      -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
+      -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
+      -Dsonar.sources=src/main/java
+      -Dsonar.tests=src/test/java
+      -Dsonar.java.binaries=target/classes
+      -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+```
+
+> 📸 Captures à insérer : tableau de bord SonarCloud, Quality Gate, notes.
+
+### 6.2 Résultats
+
+| Catégorie | Note |
+|---|---|
+| Security | À compléter |
+| Reliability | À compléter |
+| Maintainability | À compléter |
+| Coverage | À compléter |
+| Duplications | À compléter |
+
+**Statut final :** À compléter (Passed / Failed).
+
+### 6.3 Questions
+
+**Quel est le rôle de SonarQube / SonarCloud dans un pipeline DevSecOps ?**
+
+SonarCloud réalise une analyse statique du code pour détecter les bugs, vulnérabilités, code smells et problèmes de maintenabilité. Il calcule aussi la couverture et la duplication, puis applique une Quality Gate qui peut bloquer la livraison.
+
+**Quelles règles ajouterais-tu à la Quality Gate ?**
+
+- 0 nouvelle vulnérabilité critique ou bloquante ;
+- couverture des nouvelles lignes ≥ 80 % ;
+- duplication ≤ 3 % ;
+- note Reliability = A ;
+- note Security = A ;
+- 100 % des Security Hotspots revus ;
+- dette technique maîtrisée sur le nouveau code.
+
+**Quelle est la différence entre Trivy, Gitleaks et SonarCloud ?**
+
+| Outil | Périmètre | Ce qu'il analyse |
+|---|---|---|
+| Gitleaks | Secrets | Code + historique Git |
+| Trivy | Vulnérabilités | Image Docker : OS et bibliothèques |
+| SonarCloud | Qualité / sécurité du code | Code source, bugs, code smells, couverture |
+
+Les trois sont complémentaires : Gitleaks protège les credentials, Trivy protège la chaîne d'approvisionnement du conteneur, SonarCloud protège la qualité et la sécurité du code.
+
+---
+
+## 7. TP4 — Supervision avec Prometheus et Grafana
+
+### 7.1 Actuator et Micrometer
+
+Dépendances ajoutées :
+
+```xml
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-actuator</artifactId>
+</dependency>
+
+<dependency>
+    <groupId>io.micrometer</groupId>
+    <artifactId>micrometer-registry-prometheus</artifactId>
+</dependency>
+```
+
+Configuration :
+
+```properties
+management.endpoints.web.exposure.include=health,info,prometheus
+management.endpoint.health.show-details=always
+management.endpoint.prometheus.enabled=true
+```
+
+Endpoints :
+
+- http://localhost:8080/actuator
+- http://localhost:8080/actuator/health
+- http://localhost:8080/actuator/prometheus
+
+> 📸 Captures à insérer : `/actuator` et `/actuator/prometheus`.
+
+### 7.2 Prometheus
+
+Fichier `monitoring/prometheus.yml` :
+
+```yaml
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'taskflow'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['host.docker.internal:8080']
+```
+
+Lancement :
+
+```bash
+docker compose -f monitoring/docker-compose.yml up -d
+```
+
+> 📸 Captures à insérer : cible `taskflow` UP dans Prometheus, requête de métrique.
+
+### 7.3 Grafana
+
+- URL : http://localhost:3001
+- Identifiants : `admin` / `admin`
+- Data source : `http://prometheus:9090`
+- Dashboard importé : **11378** (Spring Boot)
+
+Métriques observées :
+
+- mémoire JVM ;
+- utilisation CPU ;
+- requêtes HTTP ;
+- threads et classes chargées.
+
+> 📸 Captures à insérer : data source, dashboard 11378 avec métriques.
+
+---
+
+## 8. Conclusion
+
+Le projet TaskFlow met en place une chaîne DevSecOps complète autour d'une application volontairement simple :
+
+- code versionné et publié sur GitHub ;
+- build et tests automatisés avec Maven ;
+- image Docker multi-stage, non-root ;
+- pipeline CI/CD avec contrôles de sécurité bloquants ;
+- publication automatisée sur Docker Hub ;
+- analyse qualité avec SonarCloud ;
+- supervision avec Prometheus et Grafana.
+
+Les principaux enseignements :
+
+- la sécurité doit être intégrée dès le début du pipeline ;
+- un pipeline doit échouer explicitement en cas de problème ;
+- les rapports (SARIF, SonarCloud, Grafana) sont essentiels pour la traçabilité ;
+- la simplicité de l'application permet de se concentrer sur la robustesse de la chaîne.
+
+### Améliorations possibles
+
+- ajouter une base de données PostgreSQL ;
+- ajouter une authentification ;
+- déployer sur Kubernetes ;
+- ajouter des tests de charge ;
+- utiliser des images Docker distroless ;
+- ajouter un SBOM et la signature d'images (Cosign).
+
+---
+
+## 9. Annexes
+
+### 9.1 Secrets GitHub (noms uniquement)
+
+- `DOCKERHUB_USERNAME`
+- `DOCKERHUB_TOKEN`
+- `SONAR_TOKEN`
+- `SONAR_ORGANIZATION`
+- `SONAR_PROJECT_KEY`
+
+### 9.2 Commandes utiles
+
+```bash
+# Build et tests
+mvn clean verify
+
+# Application locale
+java -jar target/taskflow-0.0.1-SNAPSHOT.jar
+
+# Docker
+docker build -t ibrahima01/taskflow:latest .
+docker run -p 8080:8080 ibrahima01/taskflow:latest
+docker push ibrahima01/taskflow:latest
+
+# Monitoring
+docker compose -f monitoring/docker-compose.yml up -d
+docker compose -f monitoring/docker-compose.yml down
+```
+
+### 9.3 Checklist des captures
+
+- [ ] Structure du projet dans VS Code
+- [ ] `mvn clean verify` → `BUILD SUCCESS`
+- [ ] Application sur `http://localhost:8080`
+- [ ] `GET /tasks` et `POST /tasks`
+- [ ] Build Docker
+- [ ] Conteneur Docker en cours d'exécution
+- [ ] Image visible sur Docker Hub
+- [ ] Pipeline GitHub Actions réussi
+- [ ] Artifact `gitleaks-report`
+- [ ] Pipeline en échec avec le faux secret
+- [ ] Message d'erreur Gitleaks
+- [ ] Artifact `trivy-report`
+- [ ] Tableau de bord SonarCloud
+- [ ] Quality Gate SonarCloud
+- [ ] `/actuator` et `/actuator/prometheus`
+- [ ] Cible Prometheus `UP`
+- [ ] Dashboard Grafana 11378
+- [ ] `docker pull` réussi
