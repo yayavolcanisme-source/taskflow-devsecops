@@ -149,11 +149,11 @@ docker login
 docker push ibrahima01/taskflow:latest
 ```
 
-Détails de l'image publiée manuellement :
+Détails de l'image finale (publiée par la CI) :
 
 - Nom : `ibrahima01/taskflow:latest`
-- Taille : 95,5 Mo compressée (345 Mo en local)
-- Digest : `sha256:6b18b83d0d3a3708c39be5a92abda4c98b3c3ebb60591848f5aec6b05255f7e8`
+- Taille : 99,6 Mo compressée
+- Digest : `sha256:857d682568414e21728954ededd4e5052be6011f31edfa9be97cdb905a4d9ebc`
 
 > 📸 Captures à insérer : build Docker, conteneur en cours d'exécution, image visible sur Docker Hub.
 
@@ -161,7 +161,11 @@ Détails de l'image publiée manuellement :
 
 Le workflow `.github/workflows/ci.yml` est déclenché sur `push` et `pull_request` vers `main`.
 
-> 📸 Capture à insérer : pipeline GitHub Actions réussi.
+Le pipeline complet (TP1 à TP4) est **vert** : run #6, 2 min 45 s.
+
+[Voir le run GitHub Actions](https://github.com/yayavolcanisme-source/taskflow-devsecops/actions/runs/47706097241)
+
+![Pipeline GitHub Actions](captures/pipeline-green.jpeg)
 
 ---
 
@@ -301,7 +305,7 @@ Les 21 vulnérabilités corrigeables (dont log4j-api en MEDIUM) ont été corrig
 
 Ces CVE ne sont corrigées que dans **Spring Framework 7.0.9**, qui nécessite **Spring Boot 4.x**. Une montée de version majeure est planifiée dans les améliorations possibles. Elles sont donc documentées dans `.trivyignore`, avec justification, plutôt qu'ignorées silencieusement.
 
-Après reconstruction, le scan local de la nouvelle image donne **0 vulnérabilité** (hors les 2 CVE explicitement supprimées) :
+Après reconstruction, le scan local de la nouvelle image donne **0 vulnérabilité CRITICAL/HIGH** (hors les 2 CVE Spring critiques explicitement supprimées), et l'étape Trivy du run final de la CI passe :
 
 ```text
 alpine 3.24.4 : 0
@@ -326,6 +330,12 @@ L'image est publiée uniquement sur un push vers `main`, après réussite des co
 ```bash
 docker pull ibrahima01/taskflow:latest
 ```
+
+L'image finale a été publiée par la CI :
+
+- Taille : 99,6 Mo compressée
+- Digest : `sha256:857d682568414e21728954ededd4e5052be6011f31edfa9be97cdb905a4d9ebc`
+- Dernière mise à jour : 6 décembre 2026, 21:50 UTC
 
 > 📸 Captures à insérer : étape Docker push, image sur Docker Hub, `docker pull` local.
 
