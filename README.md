@@ -184,14 +184,17 @@ Le workflow est défini dans `.github/workflows/ci.yml` et se déclenche sur :
 | 3 | Upload Gitleaks | Sauvegarder `results.sarif` comme artifact |
 | 4 | JDK 21 | Installer Java 21 |
 | 5 | Maven | Compiler, tester et générer JaCoCo |
-| 6 | SonarCloud | Analyse qualité et sécurité du code |
-| 7 | Docker build | Construire l'image |
-| 8 | Docker test | Démarrer le conteneur et vérifier `/actuator/health` |
-| 9 | Trivy | Scanner l'image (CRITICAL/HIGH, bloquant) |
-| 10 | Upload Trivy | Sauvegarder `trivy-results.sarif` |
-| 11 | Docker login | Connexion à Docker Hub (main uniquement) |
-| 12 | Docker push | Publier l'image (main uniquement) |
-| 13 | Cleanup | Supprimer le conteneur de test |
+| 6 | Verify JaCoCo | Vérifier la présence du rapport de couverture |
+| 7 | SonarCloud | Analyse qualité et sécurité du code |
+| 8 | Docker build | Construire l'image |
+| 9 | Docker test | Démarrer le conteneur et vérifier `/actuator/health` |
+| 10 | Trivy | Scanner l'image (CRITICAL/HIGH, bloquant) |
+| 11 | Upload Trivy | Sauvegarder `trivy-results.sarif` |
+| 12 | Docker login | Connexion à Docker Hub (main uniquement) |
+| 13 | Docker push | Publier l'image (main uniquement) |
+| 14 | Cleanup | Supprimer le conteneur de test |
+
+> Toutes les actions GitHub sont épinglées par **SHA complet** (bonne pratique de sécurité, corrigée après analyse SonarCloud).
 
 ### Secrets GitHub à configurer
 

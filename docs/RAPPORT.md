@@ -149,6 +149,12 @@ docker login
 docker push ibrahima01/taskflow:latest
 ```
 
+Détails de l'image publiée manuellement :
+
+- Nom : `ibrahima01/taskflow:latest`
+- Taille : 95,5 Mo compressée (345 Mo en local)
+- Digest : `sha256:6b18b83d0d3a3708c39be5a92abda4c98b3c3ebb60591848f5aec6b05255f7e8`
+
 > 📸 Captures à insérer : build Docker, conteneur en cours d'exécution, image visible sur Docker Hub.
 
 ### 4.6 Pipeline de base
