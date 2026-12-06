@@ -18,7 +18,10 @@ FROM eclipse-temurin:21-jre-alpine
 
 WORKDIR /app
 
-RUN addgroup -S spring && adduser -S spring -G spring
+# Mettre a jour les paquets Alpine (openssl, busybox, ...)
+RUN apk upgrade --no-cache \
+    && addgroup -S spring \
+    && adduser -S spring -G spring
 
 COPY --from=build --chown=spring:spring /app/target/*.jar app.jar
 

@@ -1,0 +1,13 @@
+# Risques acceptes et documentes — TaskFlow
+#
+# Ces deux CVE Spring Framework ne sont pas exploitables dans cette application :
+# - aucun XSLT view (CVE-2026-47884) ;
+# - aucun flux SSE / view fragment (CVE-2026-47890).
+#
+# Le correctif n'existe que dans Spring Framework 7.0.9, qui necessite
+# Spring Boot 4.x. Une montee de version majeure est planifiee mais hors
+# du perimetre de ce projet minimal.
+#
+# Voir docs/RAPPORT.md, section 5.4 (Trivy).
+CVE-2026-47884
+CVE-2026-47890

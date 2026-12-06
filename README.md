@@ -222,6 +222,8 @@ Dans **Settings → Secrets and variables → Actions** :
 
 Le pipeline est **bloquant** : si Gitleaks ou Trivy détecte un problème, le job échoue et l'image n'est pas publiée.
 
+> Deux CVE Spring Framework sont documentées dans `.trivyignore` : elles concernent XSLT et SSE, non utilisés par TaskFlow, et leur correctif impose Spring Boot 4. Voir [`docs/RAPPORT.md`](docs/RAPPORT.md) pour la justification.
+
 ---
 
 ## Monitoring

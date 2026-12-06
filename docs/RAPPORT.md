@@ -275,7 +275,36 @@ Configuration utilisée :
 | `vuln-type: os,library` | Analyse l'OS et les bibliothèques applicatives |
 | `severity: CRITICAL,HIGH` | Priorise les vulnérabilités critiques et hautes |
 
-> 📸 Captures à insérer : scan Trivy, résumé des vulnérabilités, artifact `trivy-report`.
+### 5.4.1 Résultats et remédiation
+
+Le premier scan a détecté **22 vulnérabilités** : **7 CRITICAL** et **15 HIGH**.
+
+| Catégorie | Nombre | Remédiation |
+|---|---|---|
+| Alpine (openssl, busybox) | 9 | `apk upgrade --no-cache` dans le Dockerfile |
+| Tomcat 10.1.55 | 6 | `<tomcat.version>10.1.59</tomcat.version>` |
+| Jackson 2.21.4 | 5 | `<jackson-bom.version>2.21.7</jackson-bom.version>` |
+| Spring WebMVC 6.2.19 | 2 | risque accepté, documenté dans `.trivyignore` |
+
+Le premier run du pipeline a donc **échoué à l'étape Trivy** (`exit-code: 1`) : le gate de sécurité a joué son rôle.
+
+Les 20 vulnérabilités corrigeables ont été corrigées. Les 2 CVE Spring restantes sont des risques acceptés :
+
+| CVE | Sévérité | Raison |
+|---|---|---|
+| CVE-2026-47884 | CRITICAL | RCE via `XsltView` ; TaskFlow n'expose que des endpoints REST JSON, sans XSLT |
+| CVE-2026-47890 | CRITICAL | Corruption de flux SSE avec view fragments ; TaskFlow n'utilise pas SSE |
+
+Ces deux CVE ne sont corrigées que dans **Spring Framework 7.0.9**, qui nécessite **Spring Boot 4.x**. Une montée de version majeure est planifiée dans les améliorations possibles. Elles sont donc documentées dans `.trivyignore`, avec justification, plutôt qu'ignorées silencieusement.
+
+Après reconstruction, le scan local de la nouvelle image donne **0 vulnérabilité** (hors les 2 CVE explicitement supprimées) :
+
+```text
+alpine 3.24.4 : 0
+app/app.jar   : 0
+```
+
+> 📸 Captures à insérer : scan Trivy initial (échec), scan après remédiation, artifact `trivy-report`.
 
 ### 5.5 Test de l'image avant publication
 
