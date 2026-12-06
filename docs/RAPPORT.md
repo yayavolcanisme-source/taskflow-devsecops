@@ -324,14 +324,26 @@ L'analyse est lancée après le build Maven, avec le rapport de couverture JaCoC
 
 | Catégorie | Note |
 |---|---|
-| Security | A (1.0) |
+| Security | A (1.0) après correction — C (3.0) lors de la première analyse |
 | Reliability | A (1.0) |
 | Maintainability | A (1.0) |
-| Coverage | 92,8 % des lignes / 75 % des branches (JaCoCo) — import SonarCloud à confirmer |
+| Coverage | 90,6 % global ; 92,9 % des lignes ; 75 % des branches |
 | Duplications | 0,0 % |
-| Bugs / Vulnérabilités / Code smells | 0 / 0 / 0 |
+| Bugs / Vulnérabilités / Code smells | 0 / 0 / 0 après correction |
 
-**Statut final :** analyse SonarCloud réussie sur le projet public ; Quality Gate à confirmer après la prochaine exécution avec le rapport de couverture.
+**Vulnérabilités détectées puis corrigées :**
+
+SonarCloud a signalé 5 vulnérabilités dans `.github/workflows/ci.yml` :
+
+- 3 × **S7637** : actions référencées par tag au lieu d'un SHA complet (`actions/checkout`, `aquasecurity/trivy-action`, `docker/login-action`) ;
+- 2 × **S7636** : secrets (`SONAR_ORGANIZATION`, `SONAR_PROJECT_KEY`) interpolés directement dans un bloc `run`.
+
+Corrections appliquées :
+
+- toutes les actions sont désormais épinglées par **SHA complet**, avec un commentaire de version ;
+- les secrets Sonar sont passés par `env`, puis référencés comme variables shell (`$SONAR_ORGANIZATION`, `$SONAR_PROJECT_KEY`) dans le bloc `run`.
+
+**Statut final :** Quality Gate **OK** ; couverture importée ; les 5 vulnérabilités du workflow ont été corrigées.
 
 ### 6.3 Questions
 
@@ -425,7 +437,7 @@ docker compose -f monitoring/docker-compose.yml up -d
 ### 7.3 Grafana
 
 - URL : http://localhost:3001
-- Identifiants : `admin` / `admin`
+- Identifiants : utilisateur `admin` — mot de passe défini localement (par défaut `admin`, changé après la première connexion pour des raisons de sécurité)
 - Data source : `http://prometheus:9090`
 - Dashboard importé : **11378** (Spring Boot)
 

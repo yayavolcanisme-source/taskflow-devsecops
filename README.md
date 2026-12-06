@@ -241,7 +241,7 @@ docker compose -f monitoring/docker-compose.yml up -d
 - Cibles Prometheus : http://localhost:9090/targets
 - Grafana : http://localhost:3001
 
-Identifiants Grafana par défaut : `admin` / `admin`.
+Utilisateur Grafana : `admin`. Le mot de passe est celui défini à la première connexion (par défaut `admin`, à changer). Le nom d'utilisateur reste `admin` après le changement de mot de passe.
 
 ### 4. Configurer Grafana
 
