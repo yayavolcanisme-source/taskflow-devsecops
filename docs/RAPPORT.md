@@ -432,7 +432,9 @@ Lancement :
 docker compose -f monitoring/docker-compose.yml up -d
 ```
 
-> 📸 Captures à insérer : cible `taskflow` UP dans Prometheus, requête de métrique.
+La cible `taskflow` est bien vue comme **UP** :
+
+![Cibles Prometheus](captures/prometheus-targets.jpeg)
 
 ### 7.3 Grafana
 
@@ -448,7 +450,9 @@ Métriques observées :
 - requêtes HTTP ;
 - threads et classes chargées.
 
-> 📸 Captures à insérer : data source, dashboard 11378 avec métriques.
+Lors de la capture : uptime d'environ 32 minutes et heap utilisé à 1,6 %.
+
+![Dashboard Grafana 11378](captures/grafana-dashboard.jpeg)
 
 ---
 
